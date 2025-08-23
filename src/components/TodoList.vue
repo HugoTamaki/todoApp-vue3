@@ -3,8 +3,8 @@
     <input v-model="newTodo" @keyup.enter="addTodo" placeholder="Adicionar nova tarefa" />
     <ul>
       <li v-for="(todo, index) in todos" :key="index">
-        <input type="checkbox" v-model="todo.done" />
-        <span :class="{ done: todo.done }">{{ todo.text }}</span>
+        <input type="checkbox" v-model="todo.completed" />
+        <span :class="{ done: todo.completed }">{{ todo.name }}</span>
         <button @click="removeTodo(index)">🗑</button>
       </li>
     </ul>
@@ -12,15 +12,35 @@
 </template>
 
 <script setup>
-import { ref } from 'vue'
+import { ref, onMounted } from 'vue'
+import axios from 'axios'
 
 const newTodo = ref('')
 const todos = ref([])
 
+onMounted(async () => {
+  loadTodos()
+})
+
 function addTodo() {
   if (newTodo.value.trim() === '') return
-  todos.value.push({ text: newTodo.value, done: false })
-  newTodo.value = ''
+  axios.post('/tasks', { task: { name: newTodo.value } })
+    .then(() => {
+      loadTodos()
+    })
+    .catch(error => {
+      console.error('Failed to add todo:', error)
+    })
+}
+
+function loadTodos() {
+  axios.get('/tasks')
+    .then(response => {
+      todos.value = response.data
+    })
+    .catch(error => {
+      console.error('Failed to load todos:', error)
+    })
 }
 
 function removeTodo(index) {
