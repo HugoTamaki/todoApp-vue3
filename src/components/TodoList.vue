@@ -1,10 +1,15 @@
 <template>
   <div>
-    <input v-model="newTodo" @keyup.enter="addTodo" placeholder="Adicionar nova tarefa" />
+    <form @submit.prevent="addTodo">
+      <input v-model="newTodo" placeholder="Adicionar nova tarefa" />
+      <button type="submit">Adicionar</button>
+    </form>
     <ul>
       <li v-for="(todo, index) in todos" :key="index">
-        <input type="checkbox" v-model="todo.completed" />
-        <span :class="{ done: todo.completed }">{{ todo.name }}</span>
+        <input type="checkbox" @click="updateCompleted(index)" v-model="todo.completed" />
+        <a :href="`/tasks/${todo.id}`">
+          <span :class="{ done: todo.completed }">{{ todo.name }}</span>
+        </a>
         <button @click="removeTodo(index)">🗑</button>
       </li>
     </ul>
@@ -27,6 +32,7 @@ function addTodo() {
   axios.post('/tasks', { task: { name: newTodo.value } })
     .then(() => {
       loadTodos()
+      newTodo.value = ''
     })
     .catch(error => {
       console.error('Failed to add todo:', error)
@@ -44,7 +50,25 @@ function loadTodos() {
 }
 
 function removeTodo(index) {
-  todos.value.splice(index, 1)
+  axios.delete(`/tasks/${todos.value[index].id}`)
+    .then(() => {
+      loadTodos()
+    })
+    .catch(error => {
+      console.error('Failed to remove todo:', error)
+    })
+}
+
+function updateCompleted(index) {
+  const todo = todos.value[index]
+
+  axios.put(`/tasks/${todo.id}`, { task: { completed: !todo.completed } })
+    .then(() => {
+      loadTodos()
+    })
+    .catch(error => {
+      console.error('Failed to update todo:', error)
+    })
 }
 </script>
 
